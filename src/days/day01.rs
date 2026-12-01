@@ -1,23 +1,53 @@
-use std::collections::HashMap;
+use std::cmp::Reverse;
+use std::collections::{BinaryHeap, HashMap};
+
+trait Frequencies<K, V> {
+    fn least_frequent<const N: usize>(&self) -> Vec<K>;
+    fn most_frequent<const N: usize>(&self) -> Vec<K>;
+}
+
+impl Frequencies<usize, usize> for HashMap<usize, usize> {
+    fn least_frequent<const N: usize>(&self) -> Vec<usize> {
+        let mut heap = BinaryHeap::with_capacity(N + 1);
+
+        for (&n, &count) in self {
+            heap.push((count, n));
+            if heap.len() > N {
+                heap.pop();
+            }
+        }
+
+        heap.into_iter().map(|(_, n)| n).collect()
+    }
+
+    fn most_frequent<const N: usize>(&self) -> Vec<usize> {
+        let mut heap = BinaryHeap::with_capacity(N + 1);
+
+        for (&n, &count) in self {
+            heap.push(Reverse((count, n)));
+            if heap.len() > N {
+                heap.pop();
+            }
+        }
+
+        heap.into_iter().map(|Reverse((_, n))| n).collect()
+    }
+}
 
 pub fn part1(input: &str) -> usize {
-    let mut frequencies = count_frequencies(input).into_iter().collect::<Vec<_>>();
-    frequencies.sort_by_key(|(_, v)| *v);
+    let frequencies = count_frequencies(input);
+    let most_frequent = frequencies.most_frequent::<3>();
 
-    let most_frequent = frequencies.last_chunk::<3>().unwrap();
-
-    let result = most_frequent.iter().map(|(n, _)| n).product();
+    let result = most_frequent.iter().product();
 
     result
 }
 
 pub fn part2(input: &str) -> usize {
-    let mut frequencies = count_frequencies(input).into_iter().collect::<Vec<_>>();
-    frequencies.sort_by_key(|(_, v)| *v);
+    let frequencies = count_frequencies(input);
+    let least_frequent = frequencies.least_frequent::<3>();
 
-    let least_frequent = frequencies.first_chunk::<3>().unwrap();
-
-    let result = least_frequent.iter().map(|(n, _)| n).product();
+    let result = least_frequent.iter().product();
 
     result
 }
@@ -41,9 +71,35 @@ mod tests {
         let input = "1\n1\n1\n2\n3\n4\n4\n5";
         let result = count_frequencies(&input);
 
-        let expected = HashMap::<usize, usize>::from([(1, 3), (2, 1), (3, 1), (4, 2), (5, 1)]);
+        let expected = HashMap::from([(1, 3), (2, 1), (3, 1), (4, 2), (5, 1)]);
 
         assert_eq!(result, expected);
+    }
+
+    #[test]
+    fn test_least_frequent() {
+        let input = HashMap::from([(1, 2), (3, 4), (5, 6), (7, 8), (9, 10)]);
+
+        let result = input.least_frequent::<2>();
+        let expected = [1, 3];
+        assert!(expected.iter().all(|n| result.contains(n)));
+
+        let result = input.least_frequent::<3>();
+        let expected = [1, 3, 5];
+        assert!(expected.iter().all(|n| result.contains(n)));
+    }
+
+    #[test]
+    fn test_most_frequent() {
+        let input = HashMap::from([(1, 2), (3, 4), (5, 6), (7, 8), (9, 10)]);
+
+        let result = input.most_frequent::<2>();
+        let expected = [7, 9];
+        assert!(expected.iter().all(|n| result.contains(n)));
+
+        let result = input.most_frequent::<3>();
+        let expected = [5, 7, 9];
+        assert!(expected.iter().all(|n| result.contains(n)));
     }
 
     #[test]

@@ -1,5 +1,3 @@
-use std::str::FromStr;
-
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 enum Color {
     R,
@@ -26,22 +24,18 @@ impl From<Color> for usize {
 #[derive(Debug, PartialEq, Eq)]
 struct ParseColorError;
 
-impl FromStr for Color {
-    type Err = ParseColorError;
+impl TryFrom<char> for Color {
+    type Error = ParseColorError;
 
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        if let Some(c) = s.chars().next() {
-            match c {
-                'r' => Ok(Color::R),
-                'o' => Ok(Color::O),
-                'y' => Ok(Color::Y),
-                'g' => Ok(Color::G),
-                'b' => Ok(Color::B),
-                'v' => Ok(Color::V),
-                _ => Err(ParseColorError),
-            }
-        } else {
-            Err(ParseColorError)
+    fn try_from(c: char) -> Result<Self, Self::Error> {
+        match c {
+            'r' => Ok(Color::R),
+            'o' => Ok(Color::O),
+            'y' => Ok(Color::Y),
+            'g' => Ok(Color::G),
+            'b' => Ok(Color::B),
+            'v' => Ok(Color::V),
+            _ => Err(ParseColorError),
         }
     }
 }
@@ -67,13 +61,10 @@ fn sort_by_order(colors: &mut [Color], order: &[Color]) {
 }
 
 pub fn part1(input: &str) -> usize {
-    let route = input
-        .chars()
-        .map(|c| c.to_string().parse::<Color>())
-        .flatten();
+    let route = input.chars().filter_map(|c| Color::try_from(c).ok());
 
     route
-        .fold((0 as usize, Color::R), |acc, n| {
+        .fold((0, Color::R), |acc, n| {
             let distance = acc.0 + step_distance(acc.1, n);
             (distance, n)
         })
@@ -85,15 +76,14 @@ pub fn part2(input: &str) -> usize {
 
     let mut route = input
         .chars()
-        .map(|c| c.to_string().parse::<Color>())
-        .flatten()
+        .filter_map(|c| Color::try_from(c).ok())
         .collect::<Vec<_>>();
 
     sort_by_order(&mut route, &order);
 
     route
         .iter()
-        .fold((0 as usize, Color::R), |acc, n| {
+        .fold((0, Color::R), |acc, n| {
             let distance = acc.0 + step_distance(acc.1, *n);
             (distance, *n)
         })
@@ -106,8 +96,8 @@ mod tests {
 
     #[test]
     fn test_parse_color() {
-        let input = "r";
-        let result = input.parse::<Color>();
+        let input = 'r';
+        let result = Color::try_from(input);
         assert_eq!(result, Ok(Color::R));
     }
 

@@ -115,12 +115,12 @@ fn parse_input(input: &str) -> Result<Vec<Button>, ParseButtonError> {
 pub fn part1(input: &str) -> usize {
     let buttons = parse_input(input).unwrap();
 
-    let results: HashSet<usize> = combinations(&buttons, 3)
+    combinations(&buttons, 3)
         .into_iter()
-        .map(|command| command.iter().fold(0, |acc, n| n.apply(acc)))
-        .collect();
-
-    results.iter().sum()
+        .map(|command| command.into_iter().fold(0, |acc, n| n.apply(acc)))
+        .collect::<HashSet<usize>>()
+        .into_iter()
+        .sum()
 }
 
 #[cfg(test)]
